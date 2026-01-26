@@ -1,0 +1,83 @@
+services:
+  mongo:
+    image: mongo
+    ports:
+      - "3456:27017"
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+      MONGO_INITDB_DATABASE: the_database
+
+    volumes:
+      - ./server/utils/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+      - ./server/mongo_data:/data/db
+
+  server:
+    image: bloglist-backend-dev
+    build:
+      context: ./server
+      dockerfile: dev.Dockerfile
+    volumes:
+      - ./server:/usr/src/app
+    container_name: bloglist-backend-dev
+    environment:
+      - SECRET=CHANGE-IN-PROD
+      - NODE_ENV=development
+      - DEV_MONGODB_URI=mongodb://the_username:the_password@mongo:27017/the_database
+
+  client:
+    image: bloglist-frontend-dev
+    build:
+      context: ./client
+      dockerfile: dev.Dockerfile
+    volumes:
+      - ./client:/usr/src/app
+      - /usr/src/app/node_modules
+    container_name: bloglist-frontend-dev
+    profiles: ["part5"]
+    networks:
+      default:
+        aliases:
+          - client
+
+  client-rquery:
+    image: bloglist-rquery-dev
+    build:
+      context: ./frontend-rquery
+      dockerfile: dev.Dockerfile
+    volumes:
+      - ./frontend-rquery:/usr/src/app
+      - /usr/src/app/node_modules
+    container_name: bloglist-rquery-dev
+    profiles: ["rquery"]
+    networks:
+      default:
+        aliases:
+          - client
+
+  client-redux:
+    image: bloglist-redux-dev
+    build:
+      context: ./frontend-redux
+      dockerfile: dev.Dockerfile
+    volumes:
+      - ./frontend-redux:/usr/src/app
+      - /usr/src/app/node_modules
+    container_name: bloglist-redux-dev
+    profiles: [ "redux" ]
+    networks:
+      default:
+        aliases:
+          - client
+
+  nginx:
+    image: nginx:1.20.1
+    volumes:
+      - ./nginx.dev.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    container_name: reverse-proxy
+    depends_on:
+      - mongo
+      - server
