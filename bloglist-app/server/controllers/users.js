@@ -52,8 +52,6 @@ usersRouter.get("/", async (request, response) => {
     author: 1,
   })
 
-  console.log('testing in the night')
-
   response.json(users)
 })
 
